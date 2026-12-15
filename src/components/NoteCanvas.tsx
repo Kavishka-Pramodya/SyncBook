@@ -258,6 +258,14 @@ export default function NoteCanvas({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
+        onTouchStart={(e) => {
+          const touch = e.touches[0] as Touch & { touchType?: string };
+          if (touch?.touchType === "stylus") e.preventDefault();
+        }}
+        onTouchMove={(e) => {
+          const touch = e.touches[0] as Touch & { touchType?: string };
+          if (touch?.touchType === "stylus") e.preventDefault();
+        }}
         style={{ touchAction: stylusOnly ? "pan-x pan-y pinch-zoom" : "none" }}
         className="relative z-10 w-full h-auto cursor-crosshair block"
       />
