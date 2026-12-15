@@ -20,6 +20,7 @@ import {
   Folder as FolderIcon,
   HardDrive,
   Upload,
+  MoreHorizontal,
 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import NoteCanvas from "@/components/NoteCanvas";
@@ -115,6 +116,32 @@ export default function Home() {
     setFolders((prev) => prev.filter((f) => f.id !== id));
     if (currentFolderId === id) setCurrentFolderId(null);
     await deleteFolder(id);
+  };
+
+  const downloadBackup = (filename: string, data: unknown) => {
+    const blob = new Blob([JSON.stringify(data, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleExportFolder = (folder: Folder, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const folderNotebooks = notebooks.filter((nb) => nb.folderId === folder.id);
+    downloadBackup(`${folder.name}.syncbook-folder.json`, {
+      folder,
+      notebooks: folderNotebooks,
+    });
+  };
+
+  const handleExportNotebook = (nb: Notebook, e: React.MouseEvent) => {
+    e.stopPropagation();
+    downloadBackup(`${nb.title}.syncbook.json`, nb);
   };
 
   const handleCreateNotebook = async () => {
@@ -705,13 +732,22 @@ export default function Home() {
                         {count} {count === 1 ? "notebook" : "notebooks"}
                       </p>
                     </div>
-                    <button
-                      onClick={(e) => handleDeleteFolder(folder.id, e)}
-                      title="Delete Folder"
-                      className="rounded-lg p-1 text-slate-400 opacity-90 transition hover:bg-red-50 hover:text-red-600 cursor-pointer"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                    <div className="flex items-center gap-1">
+                      <button
+                        onClick={(e) => handleExportFolder(folder, e)}
+                        title="Export Folder Backup"
+                        className="rounded-lg p-1 text-slate-500 hover:bg-blue-50 hover:text-blue-600 cursor-pointer"
+                      >
+                        <MoreHorizontal className="h-4 w-4" />
+                      </button>
+                      <button
+                        onClick={(e) => handleDeleteFolder(folder.id, e)}
+                        title="Delete Folder"
+                        className="rounded-lg p-1 text-slate-500 hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
                 );
               })}
@@ -742,13 +778,22 @@ export default function Home() {
                     className="aspect-[3/4] w-full rounded-r-xl rounded-l-sm shadow-md transition group-hover:-translate-y-1 group-hover:shadow-lg flex items-end p-4 relative overflow-hidden"
                   >
                     <div className="absolute left-0 top-0 bottom-0 w-3 bg-black/15" />
-                    <button
-                      onClick={(e) => handleDeleteNotebook(nb.id, e)}
-                      title="Delete Notebook"
-                      className="absolute right-2 top-2 rounded-lg bg-black/30 p-1.5 text-white opacity-90 transition hover:bg-red-600 cursor-pointer"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                    <div className="absolute right-2 top-2 z-10 flex items-center gap-1">
+                      <button
+                        onClick={(e) => handleExportNotebook(nb, e)}
+                        title="Export Notebook Backup"
+                        className="rounded-lg bg-black/35 p-1.5 text-white hover:bg-blue-600 cursor-pointer"
+                      >
+                        <MoreHorizontal className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        onClick={(e) => handleDeleteNotebook(nb.id, e)}
+                        title="Delete Notebook"
+                        className="rounded-lg bg-black/35 p-1.5 text-white hover:bg-red-600 cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                     <span className="text-white font-semibold text-sm line-clamp-2 drop-shadow-sm">
                       {nb.title}
                     </span>
