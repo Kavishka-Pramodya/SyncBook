@@ -133,6 +133,13 @@ export default function Home() {
     URL.revokeObjectURL(url);
   };
 
+  const openUserGoogleDrive = () => {
+    const emailParam = user?.email
+      ? `?authuser=${encodeURIComponent(user.email)}`
+      : "";
+    window.open(`https://drive.google.com/drive/my-drive${emailParam}`, "_blank");
+  };
+
   const handleExportFolder = (folder: Folder, e: React.MouseEvent) => {
     e.stopPropagation();
     const folderNotebooks = notebooks.filter((nb) => nb.folderId === folder.id);
@@ -140,11 +147,13 @@ export default function Home() {
       folder,
       notebooks: folderNotebooks,
     });
+    openUserGoogleDrive();
   };
 
   const handleExportNotebook = (nb: Notebook, e: React.MouseEvent) => {
     e.stopPropagation();
     downloadBackup(`${nb.title}.syncbook.json`, nb);
+    openUserGoogleDrive();
   };
 
   const handleShareItem = async (
