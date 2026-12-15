@@ -580,7 +580,7 @@ export default function Home() {
               Import File
               <input
                 type="file"
-                accept=".txt,.md,.json,.csv"
+                accept=".pdf,.txt,.md,.json,.csv,image/*"
                 onChange={handleImportFile}
                 className="hidden"
               />
