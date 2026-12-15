@@ -55,6 +55,7 @@ export default function Home() {
   const [pageIndex, setPageIndex] = useState(0);
   const [saving, setSaving] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
 
   // Drawing state
   const [tool, setTool] = useState<ToolType>("pen");
@@ -732,21 +733,43 @@ export default function Home() {
                         {count} {count === 1 ? "notebook" : "notebooks"}
                       </p>
                     </div>
-                    <div className="flex items-center gap-1">
+                    <div className="relative">
                       <button
-                        onClick={(e) => handleExportFolder(folder, e)}
-                        title="Export Folder Backup"
-                        className="rounded-lg p-1 text-slate-500 hover:bg-blue-50 hover:text-blue-600 cursor-pointer"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setOpenMenuId(openMenuId === folder.id ? null : folder.id);
+                        }}
+                        title="More options"
+                        className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 cursor-pointer"
                       >
                         <MoreHorizontal className="h-4 w-4" />
                       </button>
-                      <button
-                        onClick={(e) => handleDeleteFolder(folder.id, e)}
-                        title="Delete Folder"
-                        className="rounded-lg p-1 text-slate-500 hover:bg-red-50 hover:text-red-600 cursor-pointer"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                      {openMenuId === folder.id && (
+                        <div
+                          onClick={(e) => e.stopPropagation()}
+                          className="absolute right-0 top-9 z-20 w-36 rounded-xl border border-slate-200 bg-white py-1 shadow-lg"
+                        >
+                          <button
+                            onClick={(e) => {
+                              setOpenMenuId(null);
+                              handleExportFolder(folder, e);
+                            }}
+                            className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+                          >
+                            Export Backup
+                          </button>
+                          <button
+                            onClick={(e) => {
+                              setOpenMenuId(null);
+                              handleDeleteFolder(folder.id, e);
+                            }}
+                            className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-red-600 hover:bg-red-50 cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            Delete
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
                 );
@@ -778,21 +801,43 @@ export default function Home() {
                     className="aspect-[3/4] w-full rounded-r-xl rounded-l-sm shadow-md transition group-hover:-translate-y-1 group-hover:shadow-lg flex items-end p-4 relative overflow-hidden"
                   >
                     <div className="absolute left-0 top-0 bottom-0 w-3 bg-black/15" />
-                    <div className="absolute right-2 top-2 z-10 flex items-center gap-1">
+                    <div className="absolute right-2 top-2 z-10">
                       <button
-                        onClick={(e) => handleExportNotebook(nb, e)}
-                        title="Export Notebook Backup"
-                        className="rounded-lg bg-black/35 p-1.5 text-white hover:bg-blue-600 cursor-pointer"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setOpenMenuId(openMenuId === nb.id ? null : nb.id);
+                        }}
+                        title="More options"
+                        className="rounded-lg bg-black/35 p-1.5 text-white hover:bg-black/50 cursor-pointer"
                       >
-                        <MoreHorizontal className="h-3.5 w-3.5" />
+                        <MoreHorizontal className="h-4 w-4" />
                       </button>
-                      <button
-                        onClick={(e) => handleDeleteNotebook(nb.id, e)}
-                        title="Delete Notebook"
-                        className="rounded-lg bg-black/35 p-1.5 text-white hover:bg-red-600 cursor-pointer"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                      {openMenuId === nb.id && (
+                        <div
+                          onClick={(e) => e.stopPropagation()}
+                          className="absolute right-0 top-9 z-20 w-36 rounded-xl border border-slate-200 bg-white py-1 shadow-lg"
+                        >
+                          <button
+                            onClick={(e) => {
+                              setOpenMenuId(null);
+                              handleExportNotebook(nb, e);
+                            }}
+                            className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+                          >
+                            Export Backup
+                          </button>
+                          <button
+                            onClick={(e) => {
+                              setOpenMenuId(null);
+                              handleDeleteNotebook(nb.id, e);
+                            }}
+                            className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-red-600 hover:bg-red-50 cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            Delete
+                          </button>
+                        </div>
+                      )}
                     </div>
                     <span className="text-white font-semibold text-sm line-clamp-2 drop-shadow-sm">
                       {nb.title}
