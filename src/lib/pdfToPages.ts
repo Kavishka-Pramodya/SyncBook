@@ -8,28 +8,34 @@ export async function pdfFileToPages(file: File): Promise<PageData[]> {
   const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
   const pages: PageData[] = [];
 
-  for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+  const renderPage = async (pageNum: number): Promise<PageData | null> => {
     const page = await pdf.getPage(pageNum);
-    const viewport = page.getViewport({ scale: 1.2 });
+    const viewport = page.getViewport({ scale: 1.0 });
 
     const canvas = document.createElement("canvas");
     const context = canvas.getContext("2d");
-    if (!context) continue;
+    if (!context) return null;
 
     canvas.width = viewport.width;
     canvas.height = viewport.height;
 
     await page.render({ canvasContext: context, viewport, canvas }).promise;
-    const imageUrl = canvas.toDataURL("image/jpeg", 0.65);
+    const imageUrl = canvas.toDataURL("image/jpeg", 0.55);
 
-    pages.push({
+    return {
       id: crypto.randomUUID(),
       template: "blank",
       strokes: [],
       textBoxes: [],
       imageUrl,
-    });
-  }
+    };
+  };
+
+  const pageNumbers = Array.from({ length: pdf.numPages }, (_, i) => i + 1);
+  const results = await Promise.all(pageNumbers.map(renderPage));
+  results.forEach((p) => {
+    if (p) pages.push(p);
+  });
 
   return pages;
 }
