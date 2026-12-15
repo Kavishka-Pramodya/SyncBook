@@ -445,6 +445,12 @@ export default function Home() {
 
   // Library Dashboard
   const totalPages = notebooks.reduce((sum, nb) => sum + nb.pages.length, 0);
+  const folderIds = new Set(folders.map((f) => f.id));
+  const visibleNotebooks = notebooks.filter((nb) => {
+    const effectiveFolderId =
+      nb.folderId && folderIds.has(nb.folderId) ? nb.folderId : null;
+    return effectiveFolderId === currentFolderId;
+  });
   const usedBytes = new Blob([JSON.stringify({ notebooks, folders })]).size;
   const maxDbBytes = 1024 * 1024 * 1024; // 1 GB Firestore Spark (Free) limit
   const dbUsagePercent = Math.min((usedBytes / maxDbBytes) * 100, 100);
@@ -640,7 +646,7 @@ export default function Home() {
         )}
 
         {/* Notebooks Grid */}
-        {notebooks.filter((nb) => (nb.folderId ?? null) === currentFolderId).length === 0 ? (
+        {visibleNotebooks.length === 0 ? (
           <div className="rounded-2xl border-2 border-dashed border-slate-200 bg-white p-12 text-center">
             <p className="text-slate-500">
               No notebooks here yet. Click <strong>New Notebook</strong> to start writing!
@@ -648,9 +654,7 @@ export default function Home() {
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-            {notebooks
-              .filter((nb) => (nb.folderId ?? null) === currentFolderId)
-              .map((nb) => (
+            {visibleNotebooks.map((nb) => (
                 <div
                   key={nb.id}
                   onClick={() => {
