@@ -28,6 +28,8 @@ export async function pdfFileToPages(file: File): Promise<PageData[]> {
       strokes: [],
       textBoxes: [],
       imageUrl,
+      width: Math.round(viewport.width),
+      height: Math.round(viewport.height),
     };
   };
 

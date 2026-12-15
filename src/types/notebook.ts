@@ -31,6 +31,8 @@ export interface PageData {
   textBoxes: TextBox[];
   imageUrl?: string;
   pdfUrl?: string;
+  width?: number;
+  height?: number;
 }
 
 export interface Folder {

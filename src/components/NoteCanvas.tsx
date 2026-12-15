@@ -12,8 +12,8 @@ interface NoteCanvasProps {
   onUpdatePage: (updated: PageData) => void;
 }
 
-const CANVAS_WIDTH = 794; // A4-like width at 96dpi
-const CANVAS_HEIGHT = 1123;
+const DEFAULT_WIDTH = 794; // A4-like width at 96dpi
+const DEFAULT_HEIGHT = 1123;
 
 export default function NoteCanvas({
   page,
@@ -23,6 +23,8 @@ export default function NoteCanvas({
   stylusOnly = true,
   onUpdatePage,
 }: NoteCanvasProps) {
+  const canvasWidth = page.width || DEFAULT_WIDTH;
+  const canvasHeight = page.height || DEFAULT_HEIGHT;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const [currentStroke, setCurrentStroke] = useState<Stroke | null>(null);
@@ -31,11 +33,11 @@ export default function NoteCanvas({
   const drawTemplate = useCallback(
     (ctx: CanvasRenderingContext2D) => {
       if (page.imageUrl || page.pdfUrl) {
-        ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+        ctx.clearRect(0, 0, canvasWidth, canvasHeight);
         return;
       }
       ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+      ctx.fillRect(0, 0, canvasWidth, canvasHeight);
 
       if (page.template === "blank") return;
 
@@ -44,37 +46,37 @@ export default function NoteCanvas({
 
       if (page.template === "lined") {
         const spacing = 36;
-        for (let y = 80; y < CANVAS_HEIGHT - 40; y += spacing) {
+        for (let y = 80; y < canvasHeight - 40; y += spacing) {
           ctx.beginPath();
           ctx.moveTo(40, y);
-          ctx.lineTo(CANVAS_WIDTH - 40, y);
+          ctx.lineTo(canvasWidth - 40, y);
           ctx.stroke();
         }
         // Margin line
         ctx.strokeStyle = "#fca5a5";
         ctx.beginPath();
         ctx.moveTo(96, 0);
-        ctx.lineTo(96, CANVAS_HEIGHT);
+        ctx.lineTo(96, canvasHeight);
         ctx.stroke();
       } else if (page.template === "grid") {
         const spacing = 28;
-        for (let x = 0; x <= CANVAS_WIDTH; x += spacing) {
+        for (let x = 0; x <= canvasWidth; x += spacing) {
           ctx.beginPath();
           ctx.moveTo(x, 0);
-          ctx.lineTo(x, CANVAS_HEIGHT);
+          ctx.lineTo(x, canvasHeight);
           ctx.stroke();
         }
-        for (let y = 0; y <= CANVAS_HEIGHT; y += spacing) {
+        for (let y = 0; y <= canvasHeight; y += spacing) {
           ctx.beginPath();
           ctx.moveTo(0, y);
-          ctx.lineTo(CANVAS_WIDTH, y);
+          ctx.lineTo(canvasWidth, y);
           ctx.stroke();
         }
       } else if (page.template === "dotted") {
         const spacing = 28;
         ctx.fillStyle = "#cbd5e1";
-        for (let x = spacing; x < CANVAS_WIDTH; x += spacing) {
-          for (let y = spacing; y < CANVAS_HEIGHT; y += spacing) {
+        for (let x = spacing; x < canvasWidth; x += spacing) {
+          for (let y = spacing; y < canvasHeight; y += spacing) {
             ctx.beginPath();
             ctx.arc(x, y, 1.5, 0, Math.PI * 2);
             ctx.fill();
@@ -82,7 +84,7 @@ export default function NoteCanvas({
         }
       }
     },
-    [page.template, page.imageUrl, page.pdfUrl]
+    [page.template, page.imageUrl, page.pdfUrl, canvasWidth, canvasHeight]
   );
 
   const drawStroke = (ctx: CanvasRenderingContext2D, stroke: Stroke) => {
@@ -123,8 +125,8 @@ export default function NoteCanvas({
   const getPointerPos = (e: React.PointerEvent<HTMLCanvasElement>): Point => {
     const canvas = canvasRef.current!;
     const rect = canvas.getBoundingClientRect();
-    const scaleX = CANVAS_WIDTH / rect.width;
-    const scaleY = CANVAS_HEIGHT / rect.height;
+    const scaleX = canvasWidth / rect.width;
+    const scaleY = canvasHeight / rect.height;
     return {
       x: (e.clientX - rect.left) * scaleX,
       y: (e.clientY - rect.top) * scaleY,
@@ -242,8 +244,8 @@ export default function NoteCanvas({
       )}
       <canvas
         ref={canvasRef}
-        width={CANVAS_WIDTH}
-        height={CANVAS_HEIGHT}
+        width={canvasWidth}
+        height={canvasHeight}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
@@ -254,8 +256,8 @@ export default function NoteCanvas({
       />
       {/* Text Boxes Overlay */}
       {page.textBoxes.map((tb) => {
-        const leftPct = (tb.x / CANVAS_WIDTH) * 100;
-        const topPct = (tb.y / CANVAS_HEIGHT) * 100;
+        const leftPct = (tb.x / canvasWidth) * 100;
+        const topPct = (tb.y / canvasHeight) * 100;
         const isEditing = editingTextId === tb.id;
 
         return (
