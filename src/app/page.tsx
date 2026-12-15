@@ -39,7 +39,8 @@ import {
   saveFolder,
   saveNotebook,
 } from "@/lib/firestore";
-import { isFirebaseConfigured } from "@/lib/firebase";
+import { isFirebaseConfigured, storage } from "@/lib/firebase";
+import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 
 const COLORS = ["#0f172a", "#2563eb", "#dc2626", "#16a34a", "#d97706", "#9333ea"];
 const COVER_COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#ec4899"];
@@ -180,17 +181,14 @@ export default function Home() {
       const isImage = file.type.startsWith("image/");
 
       if (isPdf || isImage) {
-        if (file.size > 900 * 1024) {
-          alert(`"${file.name}" is larger than 900 KB. Please use a smaller file for Firestore sync.`);
-          continue;
-        }
-        const dataUrl = await new Promise<string>((resolve) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(String(reader.result || ""));
-          reader.readAsDataURL(file);
-        });
-        if (isPdf) page.pdfUrl = dataUrl;
-        if (isImage) page.imageUrl = dataUrl;
+        const storageRef = ref(
+          storage,
+          `users/${user.uid}/imports/${Date.now()}_${file.name}`
+        );
+        await uploadBytes(storageRef, file);
+        const downloadUrl = await getDownloadURL(storageRef);
+        if (isPdf) page.pdfUrl = downloadUrl;
+        if (isImage) page.imageUrl = downloadUrl;
       } else if (isTextLike) {
         const text = await file.text().catch(() => "");
         if (text.trim()) {
