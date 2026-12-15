@@ -19,28 +19,29 @@ export async function fetchUserNotebooks(userId: string): Promise<Notebook[]> {
     where("userId", "==", userId)
   );
   const snapshot = await getDocs(q);
-  const notebooks = await Promise.all(
-    snapshot.docs.map(async (d) => {
-      const data = d.data() as Notebook;
-      const pagesSnap = await getDocs(
-        collection(db, NOTEBOOKS_COLLECTION, d.id, "pages")
-      );
-      if (!pagesSnap.empty) {
-        const subPages = pagesSnap.docs
-          .map((p) => p.data() as PageData & { order?: number })
-          .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-        data.pages = subPages;
-      }
-      return data;
-    })
+  return snapshot.docs
+    .map((d) => d.data() as Notebook)
+    .sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
+export async function fetchNotebookPages(notebookId: string): Promise<PageData[]> {
+  const pagesSnap = await getDocs(
+    collection(db, NOTEBOOKS_COLLECTION, notebookId, "pages")
   );
-  return notebooks.sort((a, b) => b.updatedAt - a.updatedAt);
+  if (pagesSnap.empty) return [];
+  return pagesSnap.docs
+    .map((p) => p.data() as PageData & { order?: number })
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 }
 
 export async function saveNotebook(notebook: Notebook): Promise<void> {
   const ref = doc(db, NOTEBOOKS_COLLECTION, notebook.id);
   const { pages, ...meta } = notebook;
-  await setDoc(ref, { ...meta, pages: [], updatedAt: Date.now() }, { merge: true });
+  await setDoc(
+    ref,
+    { ...meta, pages: [], pageCount: pages.length, updatedAt: Date.now() },
+    { merge: true }
+  );
 
   await Promise.all(
     pages.map((page, idx) => {

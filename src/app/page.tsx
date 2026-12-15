@@ -39,6 +39,7 @@ import {
   deleteNotebook,
   fetchUserFolders,
   fetchUserNotebooks,
+  fetchNotebookPages,
   saveFolder,
   saveNotebook,
 } from "@/lib/firestore";
@@ -580,8 +581,27 @@ export default function Home() {
     );
   }
 
+  const handleOpenNotebook = async (nb: Notebook) => {
+    setActiveNotebook(nb);
+    setPageIndex(0);
+    if (nb.pages.length === 0) {
+      const loadedPages = await fetchNotebookPages(nb.id);
+      const updated = {
+        ...nb,
+        pages: loadedPages.length > 0 ? loadedPages : [createDefaultPage()],
+      };
+      setActiveNotebook(updated);
+      setNotebooks((prev) =>
+        prev.map((item) => (item.id === nb.id ? updated : item))
+      );
+    }
+  };
+
   // Library Dashboard
-  const totalPages = notebooks.reduce((sum, nb) => sum + nb.pages.length, 0);
+  const totalPages = notebooks.reduce(
+    (sum, nb) => sum + (nb.pageCount ?? nb.pages.length),
+    0
+  );
   const folderIds = new Set(folders.map((f) => f.id));
   const visibleNotebooks = notebooks.filter((nb) => {
     const effectiveFolderId =
@@ -847,10 +867,7 @@ export default function Home() {
             {visibleNotebooks.map((nb) => (
                 <div
                   key={nb.id}
-                  onClick={() => {
-                    setActiveNotebook(nb);
-                    setPageIndex(0);
-                  }}
+                  onClick={() => handleOpenNotebook(nb)}
                   className="group relative flex flex-col cursor-pointer"
                 >
                   <div
@@ -917,7 +934,8 @@ export default function Home() {
                     </span>
                   </div>
                   <span className="mt-2 text-xs text-slate-500">
-                    {nb.pages.length} {nb.pages.length === 1 ? "page" : "pages"}
+                    {nb.pageCount ?? nb.pages.length}{" "}
+                    {(nb.pageCount ?? nb.pages.length) === 1 ? "page" : "pages"}
                   </span>
                 </div>
               ))}

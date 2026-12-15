@@ -50,6 +50,7 @@ export interface Notebook {
   title: string;
   coverColor: string;
   pages: PageData[];
+  pageCount?: number;
   createdAt: number;
   updatedAt: number;
 }
