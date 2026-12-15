@@ -24,6 +24,19 @@ export async function fetchUserNotebooks(userId: string): Promise<Notebook[]> {
     .sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
+export async function fetchSingleNotebookPage(
+  notebookId: string,
+  order: number
+): Promise<PageData | null> {
+  const q = query(
+    collection(db, NOTEBOOKS_COLLECTION, notebookId, "pages"),
+    where("order", "==", order)
+  );
+  const snap = await getDocs(q);
+  if (snap.empty) return null;
+  return snap.docs[0].data() as PageData;
+}
+
 export async function fetchNotebookPages(notebookId: string): Promise<PageData[]> {
   const pagesSnap = await getDocs(
     collection(db, NOTEBOOKS_COLLECTION, notebookId, "pages")

@@ -41,6 +41,7 @@ import {
   fetchUserFolders,
   fetchUserNotebooks,
   fetchNotebookPages,
+  fetchSingleNotebookPage,
   saveFolder,
   saveNotebook,
 } from "@/lib/firestore";
@@ -574,7 +575,7 @@ export default function Home() {
         <footer className="flex items-center justify-center gap-4 bg-white py-2.5 border-t border-slate-200 text-sm">
           <button
             disabled={pageIndex === 0}
-            onClick={() => setPageIndex((i) => Math.max(0, i - 1))}
+            onClick={() => handleChangePage(Math.max(0, pageIndex - 1))}
             className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100 disabled:opacity-30 cursor-pointer"
           >
             <ChevronLeft className="h-4 w-4" />
@@ -585,7 +586,9 @@ export default function Home() {
           <button
             disabled={pageIndex === activeNotebook.pages.length - 1}
             onClick={() =>
-              setPageIndex((i) => Math.min(activeNotebook.pages.length - 1, i + 1))
+              handleChangePage(
+                Math.min(activeNotebook.pages.length - 1, pageIndex + 1)
+              )
             }
             className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100 disabled:opacity-30 cursor-pointer"
           >
@@ -607,15 +610,50 @@ export default function Home() {
     setActiveNotebook(nb);
     setPageIndex(0);
     if (nb.pages.length === 0) {
-      const loadedPages = await fetchNotebookPages(nb.id);
-      const updated = {
-        ...nb,
-        pages: loadedPages.length > 0 ? loadedPages : [createDefaultPage()],
-      };
-      setActiveNotebook(updated);
-      setNotebooks((prev) =>
-        prev.map((item) => (item.id === nb.id ? updated : item))
-      );
+      const total = nb.pageCount ?? 0;
+      if (total > 10) {
+        const firstPage = await fetchSingleNotebookPage(nb.id, 0);
+        const placeholderPages: PageData[] = Array.from(
+          { length: total },
+          (_, i) => (i === 0 && firstPage ? firstPage : createDefaultPage())
+        );
+        const updated = { ...nb, pages: placeholderPages };
+        setActiveNotebook(updated);
+      } else {
+        const loadedPages = await fetchNotebookPages(nb.id);
+        const updated = {
+          ...nb,
+          pages: loadedPages.length > 0 ? loadedPages : [createDefaultPage()],
+        };
+        setActiveNotebook(updated);
+        setNotebooks((prev) =>
+          prev.map((item) => (item.id === nb.id ? updated : item))
+        );
+      }
+    }
+  };
+
+  const handleChangePage = async (newIndex: number) => {
+    if (!activeNotebook) return;
+    setPageIndex(newIndex);
+    const target = activeNotebook.pages[newIndex];
+    if (
+      (activeNotebook.pageCount ?? 0) > 10 &&
+      target &&
+      !target.imageUrl &&
+      !target.pdfUrl &&
+      target.strokes.length === 0
+    ) {
+      const loaded = await fetchSingleNotebookPage(activeNotebook.id, newIndex);
+      if (loaded) {
+        setActiveNotebook((prev) => {
+          if (!prev) return prev;
+          const nextPages = prev.pages.map((p, idx) =>
+            idx === newIndex ? loaded : p
+          );
+          return { ...prev, pages: nextPages };
+        });
+      }
     }
   };
 
