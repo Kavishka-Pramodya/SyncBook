@@ -9,6 +9,7 @@ interface NoteCanvasProps {
   color: string;
   strokeSize: number;
   stylusOnly?: boolean;
+  fitToPage?: boolean;
   onUpdatePage: (updated: PageData) => void;
 }
 
@@ -21,6 +22,7 @@ export default function NoteCanvas({
   color,
   strokeSize,
   stylusOnly = true,
+  fitToPage = false,
   onUpdatePage,
 }: NoteCanvasProps) {
   const canvasWidth = page.width || DEFAULT_WIDTH;
@@ -252,7 +254,11 @@ export default function NoteCanvas({
   };
 
   return (
-    <div className="relative mx-auto w-full max-w-[794px] shadow-xl rounded-lg overflow-hidden border border-slate-200 bg-white">
+    <div
+      className={`relative mx-auto shadow-xl rounded-lg overflow-hidden border border-slate-200 bg-white ${
+        fitToPage ? "w-fit max-w-full" : "w-full max-w-[794px]"
+      }`}
+    >
       {page.imageUrl && (
         <img
           src={page.imageUrl}
@@ -276,7 +282,9 @@ export default function NoteCanvas({
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
         style={{ touchAction: "none" }}
-        className="relative z-10 w-full h-auto cursor-crosshair block"
+        className={`relative z-10 cursor-crosshair block ${
+          fitToPage ? "max-h-[calc(100dvh-150px)] w-auto h-auto" : "w-full h-auto"
+        }`}
       />
       {/* Text Boxes Overlay */}
       {page.textBoxes.map((tb) => {

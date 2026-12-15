@@ -23,6 +23,7 @@ import {
   MoreHorizontal,
   Share2,
   Download,
+  Maximize2,
 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import NoteCanvas from "@/components/NoteCanvas";
@@ -65,6 +66,7 @@ export default function Home() {
   const [color, setColor] = useState("#0f172a");
   const [strokeSize, setStrokeSize] = useState(3);
   const [stylusOnly, setStylusOnly] = useState(true);
+  const [fitToPage, setFitToPage] = useState(false);
 
   useEffect(() => {
     if (!user) {
@@ -490,6 +492,19 @@ export default function Home() {
             </select>
 
             <button
+              onClick={() => setFitToPage((v) => !v)}
+              title="Fit to Page"
+              className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium border transition cursor-pointer ${
+                fitToPage
+                  ? "bg-blue-50 border-blue-200 text-blue-700"
+                  : "bg-white border-slate-200 text-slate-600"
+              }`}
+            >
+              <Maximize2 className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Fit</span>
+            </button>
+
+            <button
               onClick={() => setStylusOnly((v) => !v)}
               title="Toggle Stylus-Only / Palm Rejection"
               className={`rounded-lg px-2.5 py-1.5 text-xs font-medium border transition cursor-pointer ${
@@ -538,6 +553,7 @@ export default function Home() {
                   color={color}
                   strokeSize={strokeSize}
                   stylusOnly={stylusOnly}
+                  fitToPage={fitToPage}
                   onUpdatePage={(updated) => {
                     const updatedPages = activeNotebook.pages.map((pg, i) =>
                       i === actualIdx ? updated : pg
