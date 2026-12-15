@@ -176,7 +176,22 @@ export default function Home() {
         /\.(txt|md|json|csv)$/i.test(file.name);
 
       const page = createDefaultPage();
-      if (isTextLike) {
+      const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+      const isImage = file.type.startsWith("image/");
+
+      if (isPdf || isImage) {
+        if (file.size > 900 * 1024) {
+          alert(`"${file.name}" is larger than 900 KB. Please use a smaller file for Firestore sync.`);
+          continue;
+        }
+        const dataUrl = await new Promise<string>((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ""));
+          reader.readAsDataURL(file);
+        });
+        if (isPdf) page.pdfUrl = dataUrl;
+        if (isImage) page.imageUrl = dataUrl;
+      } else if (isTextLike) {
         const text = await file.text().catch(() => "");
         if (text.trim()) {
           page.textBoxes = [

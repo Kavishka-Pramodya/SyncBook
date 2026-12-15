@@ -30,6 +30,10 @@ export default function NoteCanvas({
 
   const drawTemplate = useCallback(
     (ctx: CanvasRenderingContext2D) => {
+      if (page.imageUrl || page.pdfUrl) {
+        ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+        return;
+      }
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
@@ -78,7 +82,7 @@ export default function NoteCanvas({
         }
       }
     },
-    [page.template]
+    [page.template, page.imageUrl, page.pdfUrl]
   );
 
   const drawStroke = (ctx: CanvasRenderingContext2D, stroke: Stroke) => {
@@ -222,6 +226,20 @@ export default function NoteCanvas({
 
   return (
     <div className="relative mx-auto w-full max-w-[794px] shadow-xl rounded-lg overflow-hidden border border-slate-200 bg-white">
+      {page.imageUrl && (
+        <img
+          src={page.imageUrl}
+          alt="Imported"
+          className="absolute inset-0 w-full h-full object-contain pointer-events-none select-none"
+        />
+      )}
+      {page.pdfUrl && (
+        <iframe
+          src={page.pdfUrl}
+          title="Imported PDF"
+          className="absolute inset-0 w-full h-full border-0"
+        />
+      )}
       <canvas
         ref={canvasRef}
         width={CANVAS_WIDTH}
@@ -230,7 +248,7 @@ export default function NoteCanvas({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        className={`w-full h-auto cursor-crosshair block ${
+        className={`relative z-10 w-full h-auto cursor-crosshair block ${
           stylusOnly ? "touch-pan-y" : "touch-none"
         }`}
       />

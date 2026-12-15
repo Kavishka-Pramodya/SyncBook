@@ -29,6 +29,8 @@ export interface PageData {
   template: PaperTemplate;
   strokes: Stroke[];
   textBoxes: TextBox[];
+  imageUrl?: string;
+  pdfUrl?: string;
 }
 
 export interface Folder {
