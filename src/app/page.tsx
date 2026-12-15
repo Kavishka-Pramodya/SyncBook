@@ -19,6 +19,7 @@ import {
   FolderPlus,
   Folder as FolderIcon,
   HardDrive,
+  Upload,
 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import NoteCanvas from "@/components/NoteCanvas";
@@ -159,6 +160,43 @@ export default function Home() {
     };
     setActiveNotebook(updatedNb);
     setPageIndex(updatedNb.pages.length - 1);
+  };
+
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+
+    const text = await file.text().catch(() => "");
+    const page = createDefaultPage();
+    if (text.trim()) {
+      page.textBoxes = [
+        {
+          id: crypto.randomUUID(),
+          x: 60,
+          y: 60,
+          text: text.slice(0, 8000),
+          color: "#0f172a",
+          fontSize: 16,
+        },
+      ];
+    }
+
+    const newNb: Notebook = {
+      id: crypto.randomUUID(),
+      userId: user.uid,
+      folderId: currentFolderId,
+      title: file.name.replace(/\.[^/.]+$/, "") || "Imported Note",
+      coverColor: COVER_COLORS[notebooks.length % COVER_COLORS.length],
+      pages: [page],
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    };
+
+    setNotebooks([newNb, ...notebooks]);
+    setActiveNotebook(newNb);
+    setPageIndex(0);
+    await saveNotebook(newNb);
+    e.target.value = "";
   };
 
   const handleTemplateChange = (template: PaperTemplate) => {
@@ -517,6 +555,16 @@ export default function Home() {
           </div>
 
           <div className="flex items-center gap-2.5">
+            <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 transition cursor-pointer">
+              <Upload className="h-4 w-4 text-emerald-600" />
+              Import File
+              <input
+                type="file"
+                accept=".txt,.md,.json,.csv"
+                onChange={handleImportFile}
+                className="hidden"
+              />
+            </label>
             {!currentFolderId && (
               <button
                 onClick={handleCreateFolder}
