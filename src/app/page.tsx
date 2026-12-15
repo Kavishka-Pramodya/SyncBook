@@ -21,6 +21,8 @@ import {
   HardDrive,
   Upload,
   MoreHorizontal,
+  Share2,
+  Download,
 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import NoteCanvas from "@/components/NoteCanvas";
@@ -143,6 +145,31 @@ export default function Home() {
   const handleExportNotebook = (nb: Notebook, e: React.MouseEvent) => {
     e.stopPropagation();
     downloadBackup(`${nb.title}.syncbook.json`, nb);
+  };
+
+  const handleShareItem = async (
+    title: string,
+    filename: string,
+    data: unknown,
+    e: React.MouseEvent
+  ) => {
+    e.stopPropagation();
+    const jsonStr = JSON.stringify(data, null, 2);
+    const file = new File([jsonStr], filename, { type: "application/json" });
+
+    if (navigator.share) {
+      try {
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ title, files: [file] });
+        } else {
+          await navigator.share({ title, text: `SyncBook: ${title}` });
+        }
+        return;
+      } catch {
+        // User cancelled or share failed; fall back to download
+      }
+    }
+    downloadBackup(filename, data);
   };
 
   const handleCreateNotebook = async () => {
@@ -752,11 +779,32 @@ export default function Home() {
                           <button
                             onClick={(e) => {
                               setOpenMenuId(null);
+                              handleShareItem(
+                                folder.name,
+                                `${folder.name}.syncbook-folder.json`,
+                                {
+                                  folder,
+                                  notebooks: notebooks.filter(
+                                    (nb) => nb.folderId === folder.id
+                                  ),
+                                },
+                                e
+                              );
+                            }}
+                            className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+                          >
+                            <Share2 className="h-3.5 w-3.5" />
+                            Share
+                          </button>
+                          <button
+                            onClick={(e) => {
+                              setOpenMenuId(null);
                               handleExportFolder(folder, e);
                             }}
                             className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
                           >
-                            Export Backup
+                            <Download className="h-3.5 w-3.5" />
+                            Export
                           </button>
                           <button
                             onClick={(e) => {
@@ -820,11 +868,27 @@ export default function Home() {
                           <button
                             onClick={(e) => {
                               setOpenMenuId(null);
+                              handleShareItem(
+                                nb.title,
+                                `${nb.title}.syncbook.json`,
+                                nb,
+                                e
+                              );
+                            }}
+                            className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+                          >
+                            <Share2 className="h-3.5 w-3.5" />
+                            Share
+                          </button>
+                          <button
+                            onClick={(e) => {
+                              setOpenMenuId(null);
                               handleExportNotebook(nb, e);
                             }}
                             className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
                           >
-                            Export Backup
+                            <Download className="h-3.5 w-3.5" />
+                            Export
                           </button>
                           <button
                             onClick={(e) => {
