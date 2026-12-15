@@ -10,7 +10,7 @@ export async function pdfFileToPages(file: File): Promise<PageData[]> {
 
   for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
     const page = await pdf.getPage(pageNum);
-    const viewport = page.getViewport({ scale: 1.5 });
+    const viewport = page.getViewport({ scale: 1.2 });
 
     const canvas = document.createElement("canvas");
     const context = canvas.getContext("2d");
@@ -20,7 +20,7 @@ export async function pdfFileToPages(file: File): Promise<PageData[]> {
     canvas.height = viewport.height;
 
     await page.render({ canvasContext: context, viewport, canvas }).promise;
-    const imageUrl = canvas.toDataURL("image/jpeg", 0.8);
+    const imageUrl = canvas.toDataURL("image/jpeg", 0.65);
 
     pages.push({
       id: crypto.randomUUID(),

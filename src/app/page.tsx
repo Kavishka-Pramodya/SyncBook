@@ -53,6 +53,7 @@ export default function Home() {
   const [activeNotebook, setActiveNotebook] = useState<Notebook | null>(null);
   const [pageIndex, setPageIndex] = useState(0);
   const [saving, setSaving] = useState(false);
+  const [importing, setImporting] = useState(false);
 
   // Drawing state
   const [tool, setTool] = useState<ToolType>("pen");
@@ -168,64 +169,74 @@ export default function Home() {
     const files = e.target.files;
     if (!files || files.length === 0 || !user) return;
 
-    const importedNotebooks: Notebook[] = [];
+    setImporting(true);
+    try {
+      const importedNotebooks: Notebook[] = [];
 
-    for (let i = 0; i < files.length; i++) {
-      const file = files[i];
-      const isTextLike =
-        file.type.startsWith("text/") ||
-        /\.(txt|md|json|csv)$/i.test(file.name);
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const isTextLike =
+          file.type.startsWith("text/") ||
+          /\.(txt|md|json|csv)$/i.test(file.name);
 
-      let pages: PageData[] = [createDefaultPage()];
-      const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
-      const isImage = file.type.startsWith("image/");
+        let pages: PageData[] = [createDefaultPage()];
+        const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+        const isImage = file.type.startsWith("image/");
 
-      if (isPdf) {
-        pages = await pdfFileToPages(file);
-      } else if (isImage) {
-        const dataUrl = await new Promise<string>((resolve) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(String(reader.result || ""));
-          reader.readAsDataURL(file);
-        });
-        pages[0].imageUrl = dataUrl;
-      } else if (isTextLike) {
-        const text = await file.text().catch(() => "");
-        if (text.trim()) {
-          pages[0].textBoxes = [
-            {
-              id: crypto.randomUUID(),
-              x: 60,
-              y: 60,
-              text: text.slice(0, 8000),
-              color: "#0f172a",
-              fontSize: 16,
-            },
-          ];
+        if (isPdf) {
+          pages = await pdfFileToPages(file);
+        } else if (isImage) {
+          const dataUrl = await new Promise<string>((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result || ""));
+            reader.readAsDataURL(file);
+          });
+          pages[0].imageUrl = dataUrl;
+        } else if (isTextLike) {
+          const text = await file.text().catch(() => "");
+          if (text.trim()) {
+            pages[0].textBoxes = [
+              {
+                id: crypto.randomUUID(),
+                x: 60,
+                y: 60,
+                text: text.slice(0, 8000),
+                color: "#0f172a",
+                fontSize: 16,
+              },
+            ];
+          }
         }
+
+        const newNb: Notebook = {
+          id: crypto.randomUUID(),
+          userId: user.uid,
+          folderId: currentFolderId,
+          title: file.name,
+          coverColor: COVER_COLORS[(notebooks.length + i) % COVER_COLORS.length],
+          pages,
+          createdAt: Date.now() + i,
+          updatedAt: Date.now() + i,
+        };
+
+        importedNotebooks.push(newNb);
+        await saveNotebook(newNb).catch((err) => {
+          console.error("Firestore save failed (file may exceed 1MB):", err);
+        });
       }
 
-      const newNb: Notebook = {
-        id: crypto.randomUUID(),
-        userId: user.uid,
-        folderId: currentFolderId,
-        title: file.name,
-        coverColor: COVER_COLORS[(notebooks.length + i) % COVER_COLORS.length],
-        pages,
-        createdAt: Date.now() + i,
-        updatedAt: Date.now() + i,
-      };
-
-      importedNotebooks.push(newNb);
-      await saveNotebook(newNb);
+      setNotebooks((prev) => [...importedNotebooks.reverse(), ...prev]);
+      if (importedNotebooks.length === 1) {
+        setActiveNotebook(importedNotebooks[0]);
+        setPageIndex(0);
+      }
+    } catch (err) {
+      console.error("Import failed:", err);
+      alert("File import failed. Please try a smaller file or check your connection.");
+    } finally {
+      setImporting(false);
+      e.target.value = "";
     }
-
-    setNotebooks((prev) => [...importedNotebooks.reverse(), ...prev]);
-    if (importedNotebooks.length === 1) {
-      setActiveNotebook(importedNotebooks[0]);
-      setPageIndex(0);
-    }
-    e.target.value = "";
   };
 
   const handleTemplateChange = (template: PaperTemplate) => {
@@ -621,7 +632,7 @@ export default function Home() {
           <div className="flex items-center gap-2.5">
             <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 transition cursor-pointer">
               <Upload className="h-4 w-4 text-emerald-600" />
-              Import File
+              {importing ? "Importing..." : "Import File"}
               <input
                 type="file"
                 multiple
