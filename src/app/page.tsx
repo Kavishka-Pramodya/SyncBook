@@ -708,7 +708,7 @@ export default function Home() {
                     <button
                       onClick={(e) => handleDeleteFolder(folder.id, e)}
                       title="Delete Folder"
-                      className="rounded-lg p-1 text-slate-400 opacity-90 md:opacity-0 transition md:group-hover:opacity-100 hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                      className="rounded-lg p-1 text-slate-400 opacity-90 transition hover:bg-red-50 hover:text-red-600 cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -745,7 +745,7 @@ export default function Home() {
                     <button
                       onClick={(e) => handleDeleteNotebook(nb.id, e)}
                       title="Delete Notebook"
-                      className="absolute right-2 top-2 rounded-lg bg-black/25 p-1.5 text-white opacity-90 md:opacity-0 transition md:group-hover:opacity-100 hover:bg-red-600 cursor-pointer"
+                      className="absolute right-2 top-2 rounded-lg bg-black/30 p-1.5 text-white opacity-90 transition hover:bg-red-600 cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
