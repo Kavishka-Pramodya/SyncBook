@@ -19,14 +19,35 @@ export async function fetchUserNotebooks(userId: string): Promise<Notebook[]> {
     where("userId", "==", userId)
   );
   const snapshot = await getDocs(q);
-  return snapshot.docs
-    .map((d) => d.data() as Notebook)
-    .sort((a, b) => b.updatedAt - a.updatedAt);
+  const notebooks = await Promise.all(
+    snapshot.docs.map(async (d) => {
+      const data = d.data() as Notebook;
+      const pagesSnap = await getDocs(
+        collection(db, NOTEBOOKS_COLLECTION, d.id, "pages")
+      );
+      if (!pagesSnap.empty) {
+        const subPages = pagesSnap.docs
+          .map((p) => p.data() as PageData & { order?: number })
+          .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+        data.pages = subPages;
+      }
+      return data;
+    })
+  );
+  return notebooks.sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
 export async function saveNotebook(notebook: Notebook): Promise<void> {
   const ref = doc(db, NOTEBOOKS_COLLECTION, notebook.id);
-  await setDoc(ref, { ...notebook, updatedAt: Date.now() }, { merge: true });
+  const { pages, ...meta } = notebook;
+  await setDoc(ref, { ...meta, pages: [], updatedAt: Date.now() }, { merge: true });
+
+  await Promise.all(
+    pages.map((page, idx) => {
+      const pageRef = doc(db, NOTEBOOKS_COLLECTION, notebook.id, "pages", page.id);
+      return setDoc(pageRef, { ...page, order: idx }, { merge: true });
+    })
+  );
 }
 
 export async function deleteNotebook(notebookId: string): Promise<void> {
