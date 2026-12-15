@@ -275,7 +275,7 @@ export default function NoteCanvas({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        style={{ touchAction: stylusOnly ? "pan-x pan-y pinch-zoom" : "none" }}
+        style={{ touchAction: "none" }}
         className="relative z-10 w-full h-auto cursor-crosshair block"
       />
       {/* Text Boxes Overlay */}
