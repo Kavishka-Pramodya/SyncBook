@@ -1,4 +1,4 @@
-const CACHE_NAME = "syncbook-v1";
+const CACHE_NAME = "syncbook-v2";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
