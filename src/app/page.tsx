@@ -520,32 +520,38 @@ export default function Home() {
           </div>
         </header>
 
-        {/* Canvas Area (Vertical Scrollable Pages) */}
+        {/* Canvas Area (Single page for large PDFs to prevent iPad memory crash) */}
         <main className="flex-1 overflow-y-auto p-4 md:p-8 space-y-6">
-          {activeNotebook.pages.map((p, idx) => (
-            <div key={p.id} className="relative">
-              <div className="mx-auto max-w-[794px] mb-1.5 flex items-center justify-between text-xs text-slate-400 px-1">
-                <span>Page {idx + 1}</span>
+          {(activeNotebook.pages.length > 10
+            ? [activeNotebook.pages[pageIndex]].filter(Boolean)
+            : activeNotebook.pages
+          ).map((p, idx) => {
+            const actualIdx = activeNotebook.pages.length > 10 ? pageIndex : idx;
+            return (
+              <div key={p.id} className="relative">
+                <div className="mx-auto max-w-[794px] mb-1.5 flex items-center justify-between text-xs text-slate-400 px-1">
+                  <span>Page {actualIdx + 1}</span>
+                </div>
+                <NoteCanvas
+                  page={p}
+                  tool={tool}
+                  color={color}
+                  strokeSize={strokeSize}
+                  stylusOnly={stylusOnly}
+                  onUpdatePage={(updated) => {
+                    const updatedPages = activeNotebook.pages.map((pg, i) =>
+                      i === actualIdx ? updated : pg
+                    );
+                    const updatedNb = { ...activeNotebook, pages: updatedPages };
+                    setActiveNotebook(updatedNb);
+                    setNotebooks((prev) =>
+                      prev.map((nb) => (nb.id === updatedNb.id ? updatedNb : nb))
+                    );
+                  }}
+                />
               </div>
-              <NoteCanvas
-                page={p}
-                tool={tool}
-                color={color}
-                strokeSize={strokeSize}
-                stylusOnly={stylusOnly}
-                onUpdatePage={(updated) => {
-                  const updatedPages = activeNotebook.pages.map((pg, i) =>
-                    i === idx ? updated : pg
-                  );
-                  const updatedNb = { ...activeNotebook, pages: updatedPages };
-                  setActiveNotebook(updatedNb);
-                  setNotebooks((prev) =>
-                    prev.map((nb) => (nb.id === updatedNb.id ? updatedNb : nb))
-                  );
-                }}
-              />
-            </div>
-          ))}
+            );
+          })}
         </main>
 
         {/* Bottom Page Bar */}
