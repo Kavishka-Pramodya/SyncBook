@@ -8,6 +8,7 @@ interface NoteCanvasProps {
   tool: ToolType;
   color: string;
   strokeSize: number;
+  stylusOnly?: boolean;
   onUpdatePage: (updated: PageData) => void;
 }
 
@@ -19,6 +20,7 @@ export default function NoteCanvas({
   tool,
   color,
   strokeSize,
+  stylusOnly = true,
   onUpdatePage,
 }: NoteCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -139,6 +141,7 @@ export default function NoteCanvas({
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (stylusOnly && e.pointerType === "touch") return;
     const pt = getPointerPos(e);
 
     if (tool === "text") {
@@ -173,6 +176,7 @@ export default function NoteCanvas({
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (stylusOnly && e.pointerType === "touch") return;
     if (!isDrawing) return;
     const pt = getPointerPos(e);
 
@@ -226,7 +230,9 @@ export default function NoteCanvas({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        className="w-full h-auto touch-none cursor-crosshair block"
+        className={`w-full h-auto cursor-crosshair block ${
+          stylusOnly ? "touch-pan-y" : "touch-none"
+        }`}
       />
       {/* Text Boxes Overlay */}
       {page.textBoxes.map((tb) => {

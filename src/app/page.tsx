@@ -57,6 +57,7 @@ export default function Home() {
   const [tool, setTool] = useState<ToolType>("pen");
   const [color, setColor] = useState("#0f172a");
   const [strokeSize, setStrokeSize] = useState(3);
+  const [stylusOnly, setStylusOnly] = useState(true);
 
   useEffect(() => {
     if (user) {
@@ -367,6 +368,18 @@ export default function Home() {
             </select>
 
             <button
+              onClick={() => setStylusOnly((v) => !v)}
+              title="Toggle Stylus-Only / Palm Rejection"
+              className={`rounded-lg px-2.5 py-1.5 text-xs font-medium border transition cursor-pointer ${
+                stylusOnly
+                  ? "bg-blue-50 border-blue-200 text-blue-700"
+                  : "bg-white border-slate-200 text-slate-600"
+              }`}
+            >
+              {stylusOnly ? "Stylus Only" : "Touch + Stylus"}
+            </button>
+
+            <button
               onClick={handleUndo}
               title="Undo"
               className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 cursor-pointer"
@@ -392,6 +405,7 @@ export default function Home() {
             tool={tool}
             color={color}
             strokeSize={strokeSize}
+            stylusOnly={stylusOnly}
             onUpdatePage={handleUpdatePage}
           />
         </main>
