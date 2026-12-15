@@ -164,39 +164,54 @@ export default function Home() {
   };
 
   const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !user) return;
+    const files = e.target.files;
+    if (!files || files.length === 0 || !user) return;
 
-    const text = await file.text().catch(() => "");
-    const page = createDefaultPage();
-    if (text.trim()) {
-      page.textBoxes = [
-        {
-          id: crypto.randomUUID(),
-          x: 60,
-          y: 60,
-          text: text.slice(0, 8000),
-          color: "#0f172a",
-          fontSize: 16,
-        },
-      ];
+    const importedNotebooks: Notebook[] = [];
+
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      const isTextLike =
+        file.type.startsWith("text/") ||
+        /\.(txt|md|json|csv)$/i.test(file.name);
+
+      const page = createDefaultPage();
+      if (isTextLike) {
+        const text = await file.text().catch(() => "");
+        if (text.trim()) {
+          page.textBoxes = [
+            {
+              id: crypto.randomUUID(),
+              x: 60,
+              y: 60,
+              text: text.slice(0, 8000),
+              color: "#0f172a",
+              fontSize: 16,
+            },
+          ];
+        }
+      }
+
+      const newNb: Notebook = {
+        id: crypto.randomUUID(),
+        userId: user.uid,
+        folderId: currentFolderId,
+        title: file.name,
+        coverColor: COVER_COLORS[(notebooks.length + i) % COVER_COLORS.length],
+        pages: [page],
+        createdAt: Date.now() + i,
+        updatedAt: Date.now() + i,
+      };
+
+      importedNotebooks.push(newNb);
+      await saveNotebook(newNb);
     }
 
-    const newNb: Notebook = {
-      id: crypto.randomUUID(),
-      userId: user.uid,
-      folderId: currentFolderId,
-      title: file.name.replace(/\.[^/.]+$/, "") || "Imported Note",
-      coverColor: COVER_COLORS[notebooks.length % COVER_COLORS.length],
-      pages: [page],
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    };
-
-    setNotebooks([newNb, ...notebooks]);
-    setActiveNotebook(newNb);
-    setPageIndex(0);
-    await saveNotebook(newNb);
+    setNotebooks((prev) => [...importedNotebooks.reverse(), ...prev]);
+    if (importedNotebooks.length === 1) {
+      setActiveNotebook(importedNotebooks[0]);
+      setPageIndex(0);
+    }
     e.target.value = "";
   };
 
@@ -580,6 +595,7 @@ export default function Home() {
               Import File
               <input
                 type="file"
+                multiple
                 accept=".pdf,.txt,.md,.json,.csv,image/*"
                 onChange={handleImportFile}
                 className="hidden"
