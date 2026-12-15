@@ -62,19 +62,37 @@ export default function Home() {
   const [stylusOnly, setStylusOnly] = useState(true);
 
   useEffect(() => {
-    if (user) {
+    if (!user) {
+      setNotebooks([]);
+      setFolders([]);
+      setCurrentFolderId(null);
+      setActiveNotebook(null);
+      return;
+    }
+
+    const syncFromFirestore = () => {
       fetchUserNotebooks(user.uid)
         .then(setNotebooks)
         .catch((err) => console.error("Failed to fetch notebooks:", err));
       fetchUserFolders(user.uid)
         .then(setFolders)
         .catch((err) => console.error("Failed to fetch folders:", err));
-    } else {
-      setNotebooks([]);
-      setFolders([]);
-      setCurrentFolderId(null);
-      setActiveNotebook(null);
-    }
+    };
+
+    syncFromFirestore();
+
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        syncFromFirestore();
+      }
+    };
+    window.addEventListener("focus", syncFromFirestore);
+    document.addEventListener("visibilitychange", handleVisibility);
+
+    return () => {
+      window.removeEventListener("focus", syncFromFirestore);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
   }, [user]);
 
   const handleCreateFolder = async () => {
