@@ -1,0 +1,18 @@
+{
+  "name": "SyncBook - Digital Note Taking",
+  "short_name": "SyncBook",
+  "description": "Goodnotes-style digital notebook with handwriting, PDFs, folders, and Firebase sync.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#2563eb",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
