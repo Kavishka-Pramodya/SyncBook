@@ -39,6 +39,7 @@ import {
   saveFolder,
   saveNotebook,
 } from "@/lib/firestore";
+import { pdfFileToPages } from "@/lib/pdfToPages";
 import { isFirebaseConfigured } from "@/lib/firebase";
 
 const COLORS = ["#0f172a", "#2563eb", "#dc2626", "#16a34a", "#d97706", "#9333ea"];
@@ -175,29 +176,23 @@ export default function Home() {
         file.type.startsWith("text/") ||
         /\.(txt|md|json|csv)$/i.test(file.name);
 
-      const page = createDefaultPage();
+      let pages: PageData[] = [createDefaultPage()];
       const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
       const isImage = file.type.startsWith("image/");
 
-      if (isPdf || isImage) {
-        if (file.size <= 900 * 1024) {
-          const dataUrl = await new Promise<string>((resolve) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(String(reader.result || ""));
-            reader.readAsDataURL(file);
-          });
-          if (isPdf) page.pdfUrl = dataUrl;
-          if (isImage) page.imageUrl = dataUrl;
-        } else {
-          // Larger than 900 KB: open locally in this session without hitting Firestore 1MB limit
-          const objectUrl = URL.createObjectURL(file);
-          if (isPdf) page.pdfUrl = objectUrl;
-          if (isImage) page.imageUrl = objectUrl;
-        }
+      if (isPdf) {
+        pages = await pdfFileToPages(file);
+      } else if (isImage) {
+        const dataUrl = await new Promise<string>((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ""));
+          reader.readAsDataURL(file);
+        });
+        pages[0].imageUrl = dataUrl;
       } else if (isTextLike) {
         const text = await file.text().catch(() => "");
         if (text.trim()) {
-          page.textBoxes = [
+          pages[0].textBoxes = [
             {
               id: crypto.randomUUID(),
               x: 60,
@@ -216,7 +211,7 @@ export default function Home() {
         folderId: currentFolderId,
         title: file.name,
         coverColor: COVER_COLORS[(notebooks.length + i) % COVER_COLORS.length],
-        pages: [page],
+        pages,
         createdAt: Date.now() + i,
         updatedAt: Date.now() + i,
       };
@@ -431,16 +426,32 @@ export default function Home() {
           </div>
         </header>
 
-        {/* Canvas Area */}
-        <main className="flex-1 overflow-y-auto p-4 md:p-8">
-          <NoteCanvas
-            page={currentPage}
-            tool={tool}
-            color={color}
-            strokeSize={strokeSize}
-            stylusOnly={stylusOnly}
-            onUpdatePage={handleUpdatePage}
-          />
+        {/* Canvas Area (Vertical Scrollable Pages) */}
+        <main className="flex-1 overflow-y-auto p-4 md:p-8 space-y-6">
+          {activeNotebook.pages.map((p, idx) => (
+            <div key={p.id} className="relative">
+              <div className="mx-auto max-w-[794px] mb-1.5 flex items-center justify-between text-xs text-slate-400 px-1">
+                <span>Page {idx + 1}</span>
+              </div>
+              <NoteCanvas
+                page={p}
+                tool={tool}
+                color={color}
+                strokeSize={strokeSize}
+                stylusOnly={stylusOnly}
+                onUpdatePage={(updated) => {
+                  const updatedPages = activeNotebook.pages.map((pg, i) =>
+                    i === idx ? updated : pg
+                  );
+                  const updatedNb = { ...activeNotebook, pages: updatedPages };
+                  setActiveNotebook(updatedNb);
+                  setNotebooks((prev) =>
+                    prev.map((nb) => (nb.id === updatedNb.id ? updatedNb : nb))
+                  );
+                }}
+              />
+            </div>
+          ))}
         </main>
 
         {/* Bottom Page Bar */}
