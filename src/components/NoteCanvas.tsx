@@ -147,7 +147,14 @@ export default function NoteCanvas({
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (stylusOnly && e.pointerType === "touch") return;
+    if (stylusOnly && e.pointerType === "touch") {
+      e.currentTarget.style.touchAction = "pan-x pan-y pinch-zoom";
+      return;
+    }
+    if (e.pointerType === "pen") {
+      e.currentTarget.style.touchAction = "none";
+      e.preventDefault();
+    }
     const pt = getPointerPos(e);
 
     if (tool === "text") {
@@ -183,6 +190,7 @@ export default function NoteCanvas({
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (stylusOnly && e.pointerType === "touch") return;
+    if (e.pointerType === "pen") e.preventDefault();
     if (!isDrawing) return;
     const pt = getPointerPos(e);
 
