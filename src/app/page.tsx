@@ -331,6 +331,30 @@ export default function Home() {
     handleUpdatePage({ ...currentPage, template });
   };
 
+  const handleChangePage = async (newIndex: number) => {
+    if (!activeNotebook) return;
+    setPageIndex(newIndex);
+    const target = activeNotebook.pages[newIndex];
+    if (
+      (activeNotebook.pageCount ?? 0) > 10 &&
+      target &&
+      !target.imageUrl &&
+      !target.pdfUrl &&
+      target.strokes.length === 0
+    ) {
+      const loaded = await fetchSingleNotebookPage(activeNotebook.id, newIndex);
+      if (loaded) {
+        setActiveNotebook((prev) => {
+          if (!prev) return prev;
+          const nextPages = prev.pages.map((p, idx) =>
+            idx === newIndex ? loaded : p
+          );
+          return { ...prev, pages: nextPages };
+        });
+      }
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50">
@@ -639,30 +663,6 @@ export default function Home() {
         setNotebooks((prev) =>
           prev.map((item) => (item.id === nb.id ? updated : item))
         );
-      }
-    }
-  };
-
-  const handleChangePage = async (newIndex: number) => {
-    if (!activeNotebook) return;
-    setPageIndex(newIndex);
-    const target = activeNotebook.pages[newIndex];
-    if (
-      (activeNotebook.pageCount ?? 0) > 10 &&
-      target &&
-      !target.imageUrl &&
-      !target.pdfUrl &&
-      target.strokes.length === 0
-    ) {
-      const loaded = await fetchSingleNotebookPage(activeNotebook.id, newIndex);
-      if (loaded) {
-        setActiveNotebook((prev) => {
-          if (!prev) return prev;
-          const nextPages = prev.pages.map((p, idx) =>
-            idx === newIndex ? loaded : p
-          );
-          return { ...prev, pages: nextPages };
-        });
       }
     }
   };
