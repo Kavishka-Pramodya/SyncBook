@@ -283,7 +283,9 @@ export default function NoteCanvas({
         onPointerCancel={handlePointerUp}
         style={{ touchAction: "none" }}
         className={`relative z-10 cursor-crosshair block ${
-          fitToPage ? "max-h-[calc(100dvh-150px)] w-auto h-auto" : "w-full h-auto"
+          fitToPage
+            ? "max-h-[calc(100dvh-150px)] max-w-full w-auto h-auto mx-auto"
+            : "w-full h-auto"
         }`}
       />
       {/* Text Boxes Overlay */}
