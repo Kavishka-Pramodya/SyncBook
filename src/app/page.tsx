@@ -398,6 +398,16 @@ export default function Home() {
   if (activeNotebook) {
     const currentPage = activeNotebook.pages[pageIndex];
 
+    if (!currentPage) {
+      return (
+        <div className="flex min-h-screen items-center justify-center bg-slate-100">
+          <div className="animate-pulse text-slate-600 font-medium">
+            Loading notebook pages...
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="flex h-dvh flex-col overflow-hidden bg-slate-100">
         {/* Top Toolbar */}
