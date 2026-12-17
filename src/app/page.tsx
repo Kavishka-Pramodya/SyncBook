@@ -11,6 +11,7 @@ import {
   ArrowLeft,
   Save,
   Undo2,
+  Redo2,
   ChevronLeft,
   ChevronRight,
   LogOut,
@@ -68,6 +69,7 @@ export default function Home() {
   const [strokeSize, setStrokeSize] = useState(3);
   const [stylusOnly, setStylusOnly] = useState(true);
   const [fitToPage, setFitToPage] = useState(false);
+  const [redoMap, setRedoMap] = useState<Record<string, PageData["strokes"]>>({});
 
   useEffect(() => {
     if (!user) {
@@ -234,10 +236,32 @@ export default function Home() {
   const handleUndo = () => {
     if (!activeNotebook) return;
     const currentPage = activeNotebook.pages[pageIndex];
-    if (currentPage.strokes.length === 0) return;
+    if (!currentPage || currentPage.strokes.length === 0) return;
+    const lastStroke = currentPage.strokes[currentPage.strokes.length - 1];
+    setRedoMap((prev) => ({
+      ...prev,
+      [currentPage.id]: [...(prev[currentPage.id] || []), lastStroke],
+    }));
     handleUpdatePage({
       ...currentPage,
       strokes: currentPage.strokes.slice(0, -1),
+    });
+  };
+
+  const handleRedo = () => {
+    if (!activeNotebook) return;
+    const currentPage = activeNotebook.pages[pageIndex];
+    if (!currentPage) return;
+    const stack = redoMap[currentPage.id] || [];
+    if (stack.length === 0) return;
+    const strokeToRestore = stack[stack.length - 1];
+    setRedoMap((prev) => ({
+      ...prev,
+      [currentPage.id]: stack.slice(0, -1),
+    }));
+    handleUpdatePage({
+      ...currentPage,
+      strokes: [...currentPage.strokes, strokeToRestore],
     });
   };
 
@@ -572,10 +596,20 @@ export default function Home() {
 
             <button
               onClick={handleUndo}
+              disabled={currentPage.strokes.length === 0}
               title="Undo"
-              className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 cursor-pointer"
+              className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 disabled:opacity-30 cursor-pointer"
             >
               <Undo2 className="h-4 w-4" />
+            </button>
+
+            <button
+              onClick={handleRedo}
+              disabled={(redoMap[currentPage.id] || []).length === 0}
+              title="Redo"
+              className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 disabled:opacity-30 cursor-pointer"
+            >
+              <Redo2 className="h-4 w-4" />
             </button>
 
             <button
@@ -653,15 +687,6 @@ export default function Home() {
           >
             <FilePlus2 className="h-3.5 w-3.5" />
             Add Page
-          </button>
-          <button
-            disabled={activeNotebook.pages.length <= 1}
-            onClick={handleDeletePage}
-            title="Delete Current Page"
-            className="flex items-center gap-1 rounded-lg bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-600 hover:bg-red-100 disabled:opacity-30 cursor-pointer"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-            Delete Page
           </button>
         </footer>
       </div>
