@@ -246,9 +246,28 @@ export default function Home() {
     const updatedNb = {
       ...activeNotebook,
       pages: [...activeNotebook.pages, createDefaultPage()],
+      pageCount: activeNotebook.pages.length + 1,
     };
     setActiveNotebook(updatedNb);
+    setNotebooks((prev) =>
+      prev.map((nb) => (nb.id === updatedNb.id ? updatedNb : nb))
+    );
     setPageIndex(updatedNb.pages.length - 1);
+  };
+
+  const handleDeletePage = () => {
+    if (!activeNotebook || activeNotebook.pages.length <= 1) return;
+    const updatedPages = activeNotebook.pages.filter((_, i) => i !== pageIndex);
+    const updatedNb = {
+      ...activeNotebook,
+      pages: updatedPages,
+      pageCount: updatedPages.length,
+    };
+    setActiveNotebook(updatedNb);
+    setNotebooks((prev) =>
+      prev.map((nb) => (nb.id === updatedNb.id ? updatedNb : nb))
+    );
+    setPageIndex((i) => Math.min(i, updatedPages.length - 1));
   };
 
   const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -634,6 +653,15 @@ export default function Home() {
           >
             <FilePlus2 className="h-3.5 w-3.5" />
             Add Page
+          </button>
+          <button
+            disabled={activeNotebook.pages.length <= 1}
+            onClick={handleDeletePage}
+            title="Delete Current Page"
+            className="flex items-center gap-1 rounded-lg bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-600 hover:bg-red-100 disabled:opacity-30 cursor-pointer"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            Delete Page
           </button>
         </footer>
       </div>
