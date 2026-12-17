@@ -688,6 +688,15 @@ export default function Home() {
             <FilePlus2 className="h-3.5 w-3.5" />
             Add Page
           </button>
+          <button
+            disabled={activeNotebook.pages.length <= 1}
+            onClick={handleDeletePage}
+            title="Delete Current Page"
+            className="flex items-center gap-1 rounded-lg bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-600 hover:bg-red-100 disabled:opacity-30 cursor-pointer"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            Delete Page
+          </button>
         </footer>
       </div>
     );
