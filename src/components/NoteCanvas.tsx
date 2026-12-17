@@ -255,8 +255,17 @@ export default function NoteCanvas({
 
   return (
     <div
+      style={
+        fitToPage
+          ? {
+              aspectRatio: `${canvasWidth} / ${canvasHeight}`,
+              height: "calc(100dvh - 150px)",
+              maxWidth: "100%",
+            }
+          : undefined
+      }
       className={`relative mx-auto shadow-xl rounded-lg overflow-hidden border border-slate-200 bg-white ${
-        fitToPage ? "w-fit max-w-full" : "w-full max-w-[794px]"
+        fitToPage ? "w-auto" : "w-full max-w-[794px]"
       }`}
     >
       {page.imageUrl && (
@@ -283,9 +292,7 @@ export default function NoteCanvas({
         onPointerCancel={handlePointerUp}
         style={{ touchAction: "none" }}
         className={`relative z-10 cursor-crosshair block ${
-          fitToPage
-            ? "max-h-[calc(100dvh-150px)] max-w-full w-auto h-auto mx-auto"
-            : "w-full h-auto"
+          fitToPage ? "w-full h-full" : "w-full h-auto"
         }`}
       />
       {/* Text Boxes Overlay */}
