@@ -711,7 +711,10 @@ export default function Home() {
         const firstPage = await fetchSingleNotebookPage(nb.id, 0);
         const placeholderPages: PageData[] = Array.from(
           { length: total },
-          (_, i) => (i === 0 && firstPage ? firstPage : createDefaultPage())
+          (_, i) =>
+            i === 0 && firstPage
+              ? firstPage
+              : { ...createDefaultPage(), template: "blank" }
         );
         const updated = { ...nb, pages: placeholderPages };
         setActiveNotebook(updated);
